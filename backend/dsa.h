@@ -4,14 +4,14 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#define MAX_TRAINS 3
+#define MAX_TRAINS 24
 #define MAX_SEATS 12
 #define MAX_NAME_LEN 64
 #define MAX_TRAIN_NAME 64
 #define MAX_ROUTE_LEN 64
 #define MAX_LOG_MSG 160
 #define MAX_LOGS 30
-#define HASH_TABLE_SIZE 101
+#define HASH_TABLE_SIZE 401
 
 typedef enum {
     STATUS_CONFIRMED = 0,
