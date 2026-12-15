@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RailReserve — Train Ticket & Waiting List Simulator</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="16" rx="3"></rect>
+            <path d="M4 11h16"></path>
+            <path d="M12 3v8"></path>
+            <path d="m8 19-2 3"></path>
+            <path d="m18 22-2-3"></path>
+            <circle cx="8" cy="15" r="1"></circle>
+            <circle cx="16" cy="15" r="1"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1>RailReserve</h1>
+          <p class="subtitle">Train Ticket &amp; Waiting List DSA Simulator</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <form id="pnrSearchForm" class="pnr-search">
+          <input type="number" id="pnrInput" placeholder="Lookup PNR (e.g. 1001)" min="1001" required />
+          <button type="submit" class="btn btn-secondary">Check PNR</button>
+        </form>
+        <button id="resetBtn" class="btn btn-ghost" type="button">Reset Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Train Selector Strip -->
+    <section class="train-tabs" id="trainTabs" aria-label="Select Train"></section>
+
+    <!-- KPI Summary Row -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <span class="kpi-label">Available Seats</span>
+        <strong class="kpi-value" id="kpiAvailable">—</strong>
+        <span class="kpi-meta" id="kpiCoach">Coach —</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Confirmed Tickets</span>
+        <strong class="kpi-value text-emerald" id="kpiConfirmed">—</strong>
+        <span class="kpi-meta">Singly Linked List</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Waiting List Queue</span>
+        <strong class="kpi-value text-amber" id="kpiWaitlist">—</strong>
+        <span class="kpi-meta">FIFO Linked Queue</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Auto-Promotions</span>
+        <strong class="kpi-value text-indigo" id="kpiPromotions">—</strong>
+        <span class="kpi-meta">WL-1 &rarr; Confirmed</span>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Workspace -->
+    <div class="workspace-grid">
+      <!-- Left Column: Seat Map + Booking Form -->
+      <div class="col-left">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 id="trainTitle">Coach Seat Map</h2>
+              <p class="card-sub" id="trainRoute">Direct-indexed C Seat Array — O(1) slot access</p>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="dot dot-free"></i>Available</span>
+              <span class="legend-item"><i class="dot dot-booked"></i>Booked</span>
+            </div>
+          </div>
+          <div class="seat-grid" id="seatGrid"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Book a Ticket</h2>
+              <p class="card-sub">Allocates preferred berth if free; enqueues into Waiting List if coach is full</p>
+            </div>
+          </div>
+          <form id="bookForm" class="book-form">
+            <div class="field">
+              <label for="passengerName">Passenger Name</label>
+              <input type="text" id="passengerName" placeholder="e.g. Rishi Bhattacharjee" maxlength="60" required />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="passengerAge">Age</label>
+                <input type="number" id="passengerAge" value="21" min="1" max="120" required />
+              </div>
+              <div class="field">
+                <label for="passengerGender">Gender</label>
+                <select id="passengerGender">
+                  <option value="M">Male</option>
+                  <option value="F">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="berthPref">Berth Preference</label>
+                <select id="berthPref">
+                  <option value="ANY">Any Berth</option>
+                  <option value="LB">Lower (LB)</option>
+                  <option value="MB">Middle (MB)</option>
+                  <option value="UB">Upper (UB)</option>
+                  <option value="SL">Side Lower (SL)</option>
+                  <option value="SU">Side Upper (SU)</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="bookSubmitBtn">
+              Book Seat
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Right Column: Waiting List Queue + Confirmed List + Activity Stack -->
+      <div class="col-right">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Waiting List Queue <span class="badge badge-amber">FIFO</span></h2>
+              <p class="card-sub">Cancelling any confirmed seat dequeues <strong>WL-1</strong> in O(1) and promotes them automatically</p>
+            </div>
+          </div>
+          <div class="queue-track" id="waitlistQueue"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Confirmed Passengers <span class="badge badge-emerald">Linked List</span></h2>
+              <p class="card-sub">Click Cancel to free a seat and trigger automatic waiting list promotion</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>PNR</th>
+                  <th>Passenger</th>
+                  <th>Seat / Berth</th>
+                  <th>Booked</th>
+                  <th class="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="confirmedTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>DSA Event Log <span class="badge badge-indigo">LIFO Stack</span></h2>
+              <p class="card-sub">Live trace of C backend array, linked list, queue, and hash table operations</p>
+            </div>
+          </div>
+          <ul class="log-list" id="logList"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- PNR Modal -->
+  <div class="modal-backdrop hidden" id="pnrModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pnrModalTitle">
+      <div class="modal-header">
+        <h3 id="pnrModalTitle">PNR Status Lookup (O(1) Hash Table)</h3>
+        <button type="button" class="icon-close" id="closePnrModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="pnrModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
